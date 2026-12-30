@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Recibos Pro v6.4 | Fênix Soluções</title>
+<title>Recibos Pro v6.5 | Fênix Soluções</title>
 
 <!-- ══ PWA — MANIFEST INLINE ══ -->
 <link rel="manifest" id="pwa-manifest">
@@ -56,7 +56,7 @@
   // A versão vai na query string, então o navegador registra uma
   // "nova" SW automaticamente a cada bump de versão do app.
   if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('./sw.js?v=6.4', {scope: './'})
+    navigator.serviceWorker.register('./sw.js?v=6.5', {scope: './'})
       .then(() => console.log('✅ PWA Service Worker registrado'))
       .catch(e  => console.warn('SW não registrado (sw.js precisa estar publicado na mesma pasta):', e.message));
   }
@@ -142,13 +142,19 @@
   window.FenixCorePessoas = { buscar, salvarFisica, salvarJuridica };
 </script>
 
+<script>
+  /* Carregador oficial do Fênix Core (Livro das Regras, regra nº 1). */
+  window.fenixCoreReady = new Promise(function(resolve){ window._fenixCoreResolve = resolve; });
+</script>
 <script type="module">
-  // Regra nº 1 do livro: Fênix Core vem da URL central. Se falhar (offline), o app segue com o cadastro embutido acima.
+  // O Core vem da URL central. Se falhar (offline), o app segue normalmente com o cadastro embutido acima.
   try{
-    const m=await import("https://fenicris-dev.github.io/Fenix-Core/fenix-core.js");
-    window.FenixCore=m.FenixCore;
+    const m = await import("https://fenicris-dev.github.io/Fenix-Core/fenix-core.js");
+    window.FenixCore = m.FenixCore;
+    m.FenixCore.init("fenix-recibos-profissionais");
+    window._fenixCoreResolve(m.FenixCore);
     window.dispatchEvent(new CustomEvent('fenixcore-ready'));
-  }catch(e){ console.warn('Fênix Core central indisponível (modo offline):',e.message); }
+  }catch(e){ console.warn('Fênix Core central indisponível (modo offline):', e.message); }
 </script>
 
 <!-- EmailJS — validação de e-mail por código -->
@@ -553,10 +559,6 @@ textarea{resize:vertical;min-height:68px}
 .pending-tag.on{display:inline-flex;align-items:center;gap:4px}
 
 /* ══ REGISTRO / SOLICITAÇÃO ══ */
-#regScreen{display:none;min-height:100vh;align-items:center;justify-content:center;background:linear-gradient(135deg,#040798 0%,#1a22e0 50%,#0a10cc 100%)}
-.reg-card{background:#fff;border-radius:18px;padding:36px 32px;width:400px;max-width:96vw;box-shadow:0 24px 60px rgba(0,0,0,.25);max-height:95vh;overflow-y:auto}
-.reg-card h2{font-family:'DM Serif Display',serif;font-size:1.3rem;color:#040798;margin-bottom:4px;text-align:center}
-.reg-card p.sub{font-size:.78rem;color:#64748b;text-align:center;margin-bottom:20px}
 .reg-steps{display:flex;justify-content:center;gap:6px;margin-bottom:18px}
 .reg-step{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;border:2px solid #dde3f0;color:#94a3b8;transition:all .2s}
 .reg-step.done{background:#040798;border-color:#040798;color:#fff}
@@ -594,8 +596,6 @@ textarea{resize:vertical;min-height:68px}
 .pa-field input:focus{border-color:#040798;box-shadow:0 0 0 3px rgba(4,7,152,.08)}
 .pa-strength{height:4px;border-radius:2px;margin-top:4px;transition:all .3s;background:#dde3f0}
 .pa-err{font-size:.76rem;color:#dc2626;margin-top:4px;min-height:16px}
-#esqSenhaOverlay{display:none;position:fixed;inset:0;background:rgba(4,7,152,.92);z-index:8000;align-items:center;justify-content:center}
-#esqSenhaOverlay.on{display:flex}
 
 /* ══ PRINT ══ */
 
@@ -695,8 +695,6 @@ textarea{resize:vertical;min-height:68px}
 
 /* ══ VALIDAÇÃO CÓDIGO E-MAIL ══ */
 @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-.rcod-digit::-webkit-outer-spin-button,.rcod-digit::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.rcod-digit:focus{border-color:#040798!important;box-shadow:0 0 0 3px rgba(4,7,152,.10)}
 /* ══ BOTÃO INSTALAR PWA ══ */
 .install-btn{background:linear-gradient(135deg,var(--az),var(--az2));color:#fff;border:none;border-radius:7px;padding:5px 10px;cursor:pointer;font-size:.75rem;font-weight:600;display:none;align-items:center;gap:4px;transition:all .2s;white-space:nowrap}
 .install-btn:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(4,7,152,.3)}
@@ -731,6 +729,88 @@ textarea{resize:vertical;min-height:68px}
   /* Safe area para iphones com notch */
   .ct{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 }
+/* ══ AUTH-CARD UNIFICADO (Template v1.1) ══ */
+#loginScreen{display:flex;min-height:100vh;align-items:center;justify-content:center;flex-direction:column;
+  background:var(--fenix-degrade,linear-gradient(135deg,#040798,#0076CE));
+  padding:1rem;padding-top:env(safe-area-inset-top,0px)}
+.auth-card{background:#fff;border-radius:14px;width:100%;max-width:420px;overflow:hidden;
+  box-shadow:0 6px 24px rgba(4,18,115,.14),0 1px 3px rgba(4,18,115,.10)}
+.auth-hero{background:linear-gradient(135deg,#040798,#0076CE);padding:1.5rem 1rem 1.2rem;text-align:center;color:#fff}
+.auth-hero img{display:block;width:160px;max-width:70%;height:auto;margin:0 auto .7rem}
+.auth-brand-name{font-size:.95rem;font-weight:600;color:#fff}
+.auth-hero::after{content:'';display:block;width:40px;height:3px;border-radius:99px;background:#ffcb00;margin:.6rem auto 0}
+.auth-body{padding:1.8rem}
+.auth-tabs{display:flex;gap:4px;background:rgba(4,18,115,.09);border-radius:9px;padding:4px;margin-bottom:1.5rem}
+.auth-tab{flex:1;text-align:center;padding:.5rem;border-radius:7px;font-size:.82rem;font-weight:600;cursor:pointer;color:rgba(2,7,51,.6);transition:background .2s,color .2s}
+.auth-tab.active{background:#0076CE;color:#fff}
+.auth-form{display:none;flex-direction:column;gap:.85rem}
+.auth-form.active{display:flex}
+.auth-field{display:flex;flex-direction:column;gap:.35rem}
+.auth-label{font-size:.75rem;font-weight:700;color:#020733;letter-spacing:.01em;text-transform:uppercase}
+.auth-input-wrap{position:relative}
+.auth-input-wrap>svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:rgba(2,7,51,.5);pointer-events:none}
+.auth-input{width:100%;padding:.68rem .9rem .68rem 2.4rem;background:#fff;border:1.5px solid rgba(4,18,115,.2);border-radius:8px;color:#000;font-family:inherit;font-size:.9rem;outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none;appearance:none}
+.auth-input::placeholder{color:rgba(0,0,0,.35)}
+.auth-input:focus{border-color:#0076CE;box-shadow:0 0 0 3px rgba(0,118,206,.18)}
+.auth-input.error{border-color:#ffcb00;box-shadow:0 0 0 3px rgba(255,203,0,.3)}
+.auth-eye{position:absolute;right:11px;top:50%;transform:translateY(-50%);cursor:pointer;color:rgba(2,7,51,.5);background:none;border:none;padding:4px;display:flex;align-items:center}
+.auth-eye:hover{color:#0076CE}
+.auth-field-error{font-size:.75rem;font-weight:600;color:#020733;display:none;padding-left:.5rem;border-left:3px solid #ffcb00}
+.auth-field-error.visible{display:block}
+.auth-row-forgot{display:flex;justify-content:flex-end;margin-top:-.3rem}
+.auth-link{font-size:.8rem;color:#0076CE;cursor:pointer;background:none;border:none;padding:0;text-decoration:underline;text-underline-offset:2px;font-family:inherit}
+.auth-link:hover{color:#040798}
+.auth-divider{display:flex;align-items:center;gap:.7rem;color:rgba(2,7,51,.5);font-size:.76rem}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:rgba(4,18,115,.15)}
+.auth-btn{width:100%;padding:.74rem;border:none;border-radius:8px;font-family:inherit;font-size:.9rem;font-weight:700;cursor:pointer;transition:background .2s,color .2s,transform .15s,opacity .2s;display:flex;align-items:center;justify-content:center;gap:.5rem}
+.auth-btn-primary{background:#0076CE;color:#fff}
+.auth-btn-primary:hover{background:#ffcb00;color:#020733}
+.auth-btn-primary:active{transform:scale(.98)}
+.auth-btn-primary:disabled{opacity:.55;cursor:not-allowed}
+.auth-spinner{width:17px;height:17px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:none}
+.auth-btn.loading .auth-spinner{display:block}
+.auth-btn.loading .auth-btn-text{display:none}
+.auth-alert{padding:.65rem 1rem;border-radius:8px;font-size:.82rem;display:none;line-height:1.4}
+.auth-alert.visible{display:block}
+.auth-alert.error{background:rgba(255,203,0,.18);border:1px solid #ffcb00;color:#020733;font-weight:600}
+.auth-alert.success{background:rgba(0,118,206,.09);border:1px solid #0076CE;color:#040798;font-weight:600}
+.auth-strength-bars{display:flex;gap:4px;margin-bottom:.25rem}
+.auth-strength-bar{flex:1;height:4px;border-radius:99px;background:rgba(4,18,115,.09);transition:background .2s}
+.auth-strength-label{font-size:.72rem;font-weight:600;color:rgba(2,7,51,.5)}
+.auth-terms{display:flex;align-items:flex-start;gap:.6rem;font-size:.79rem;color:rgba(2,7,51,.6);line-height:1.4}
+.auth-terms input[type="checkbox"]{margin-top:2px;accent-color:#0076CE;flex-shrink:0}
+.auth-footer-card{text-align:center;font-size:.8rem;color:rgba(2,7,51,.55);margin-top:1.1rem}
+
+/* Footer da tela de auth */
+.auth-page-foot{background:linear-gradient(90deg,#040798,#0076CE);color:#fff;text-align:center;font-size:.75rem;padding:.8rem 1rem;width:100%;max-width:420px;border-radius:0 0 14px 14px}
+.auth-page-foot a{color:#fff;text-decoration:none}
+.auth-page-foot a:hover{color:#ffcb00}
+
+/* Reg-steps no auth-card */
+.reg-steps{display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:1.2rem}
+.reg-step{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;border:2px solid rgba(4,18,115,.2);color:rgba(2,7,51,.4);transition:all .2s}
+.reg-step.done{background:#040798;border-color:#040798;color:#fff}
+.reg-step.active{border-color:#0076CE;color:#0076CE}
+.reg-step-line{flex:1;max-width:30px;height:2px;background:rgba(4,18,115,.15)}
+
+/* Código de verificação */
+.auth-cod-box{background:#eef0ff;border:1px solid #c7d2fe;border-radius:9px;padding:14px;margin-bottom:14px;text-align:center}
+.auth-cod-inputs{display:flex;gap:7px;justify-content:center;margin-bottom:12px}
+.auth-cod-digit{width:44px;height:52px;border:2px solid rgba(4,18,115,.2);border-radius:8px;text-align:center;font-size:1.35rem;font-weight:700;color:#040798;outline:none;-moz-appearance:textfield;transition:border-color .2s}
+.auth-cod-digit:focus{border-color:#0076CE;box-shadow:0 0 0 3px rgba(0,118,206,.18)}
+
+/* ══ MODAL DE CONFIRMAÇÃO DIGITADA ══ */
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem}
+.confirm-modal{background:#fff;border-radius:14px;padding:1.6rem;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.confirm-modal h3{font-size:1.05rem;font-weight:700;color:#020733;margin-bottom:.6rem}
+.confirm-modal p{font-size:.85rem;color:#475569;line-height:1.6;margin-bottom:1rem}
+.confirm-modal .confirm-word{background:#fee2e2;border:1px solid #fca5a5;border-radius:7px;padding:.5rem .8rem;font-size:.88rem;font-weight:700;color:#dc2626;text-align:center;margin-bottom:.8rem;letter-spacing:.05em}
+.confirm-modal input{width:100%;padding:.6rem .9rem;border:1.5px solid #dde3f0;border-radius:8px;font-size:.92rem;outline:none;margin-bottom:1rem;transition:border .2s}
+.confirm-modal input:focus{border-color:#0076CE;box-shadow:0 0 0 3px rgba(0,118,206,.15)}
+.confirm-modal-btns{display:flex;gap:.6rem;justify-content:flex-end}
+.confirm-modal p{white-space:pre-line}
+.confirm-modal-btns .btn{min-height:44px}
+.confirm-modal input:focus-visible,.confirm-modal .btn:focus-visible{outline:3px solid #ffcb00;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -789,141 +869,228 @@ textarea{resize:vertical;min-height:68px}
   </div>
 </div>
 
-<!-- ══ ESQUECI MINHA SENHA ══ -->
-<div id="esqSenhaOverlay">
-  <div class="pa-card">
-    <span style="font-size:2rem;display:block;margin-bottom:8px">📧</span>
-    <h2>Recuperar senha</h2>
-    <p>Informe o e-mail da sua conta. Enviaremos um link para você criar uma nova senha.</p>
-    <div class="pa-field"><label>E-mail</label>
-      <input type="email" id="esqEmail" placeholder="seu@email.com" onkeydown="if(event.key==='Enter')enviarResetSenha()">
-      <div class="pa-err" id="esqErr"></div>
-    </div>
-    <button class="lbtn" id="esqBtn" onclick="enviarResetSenha()" style="margin-top:4px">✉️ Enviar link de recuperação</button>
-    <button class="btn bg" onclick="fecharEsqueciSenha()" style="margin-top:10px;width:100%;justify-content:center">← Voltar ao login</button>
-  </div>
-</div>
+<!-- ══ TELA DE AUTENTICAÇÃO UNIFICADA (auth-card v1.1) ══ -->
+<div id="loginScreen">
+<div class="auth-card" id="authCard" role="main" aria-label="Autenticação">
 
-<!-- ══ TELA REGISTRO / SOLICITAÇÃO ══ -->
-<div id="regScreen" style="display:none">
-  <div class="reg-card">
-    <img id="regLogo" style="height:60px;width:auto;display:block;margin:0 auto 8px" alt="Fênix">
-    <h2>Solicitar Acesso</h2>
-    <p class="sub">Recibos Pro · Fênix Soluções Tecnológicas</p>
+  <!-- MARCA -->
+  <div class="auth-hero">
+    <img id="authLogo" alt="Fênix Soluções Tecnológicas" src="">
+    <span class="auth-brand-name">Recibos Pro</span>
+  </div>
+
+  <div class="auth-body">
+
+  <!-- ABAS -->
+  <div class="auth-tabs" role="tablist" aria-label="Modo de acesso">
+    <div class="auth-tab active" id="atab-login" role="tab" tabindex="0" onclick="authSwitchTab('login')" onkeydown="if(event.key==='Enter'||event.key===' ')authSwitchTab('login')">Entrar</div>
+    <div class="auth-tab" id="atab-register" role="tab" tabindex="0" onclick="authSwitchTab('register')" onkeydown="if(event.key==='Enter'||event.key===' ')authSwitchTab('register')">Solicitar acesso</div>
+  </div>
+
+  <!-- ── FORM LOGIN ── -->
+  <div class="auth-form active" id="aform-login" role="tabpanel">
+    <h2 style="font-size:1.3rem;font-weight:700;color:#020733;margin-bottom:.2rem">Bem-vindo de volta</h2>
+    <p style="font-size:.82rem;color:rgba(2,7,51,.55);margin-bottom:.5rem">Acesse sua conta para continuar.</p>
+    <div class="auth-alert error" id="loginErr" role="alert"></div>
+
+    <div class="auth-field">
+      <label class="auth-label" for="lEmail">E-mail</label>
+      <div class="auth-input-wrap">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 7l10 7 10-7"/></svg>
+        <input class="auth-input" id="lEmail" type="email" placeholder="seu@email.com" autocomplete="email" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+    </div>
+
+    <div class="auth-field">
+      <label class="auth-label" for="lSenha">Senha</label>
+      <div class="auth-input-wrap">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <input class="auth-input" id="lSenha" type="password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+        <button type="button" class="auth-eye" onclick="authTogglePwd('lSenha',this)" aria-label="Mostrar senha">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M1 12C3.5 5 20.5 5 23 12c-2.5 7-19.5 7-22 0z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="auth-row-forgot">
+      <button type="button" class="auth-link" onclick="abrirEsqueciSenha()">Esqueci minha senha</button>
+    </div>
+
+    <button type="button" class="auth-btn auth-btn-primary" id="loginBtn" onclick="doLogin()">
+      <div class="auth-spinner" aria-hidden="true"></div>
+      <span class="auth-btn-text">Entrar →</span>
+    </button>
+
+    <div class="lsep"><span>ou</span></div>
+    <button class="gbtn" id="googleBtn" type="button" onclick="doLoginGoogle()"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg> Entrar com o Google</button>
+
+    <p class="auth-footer-card">Não tem conta? <button type="button" class="auth-link" onclick="authSwitchTab('register')">Solicitar acesso</button></p>
+    <p class="lterms">Ao continuar, você concorda com os <a href="https://fenicris-dev.github.io/Fenix-Core/fenix-termos-de-uso.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="https://fenicris-dev.github.io/Fenix-Core/fenix-politica-de-privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
+  </div><!-- /aform-login -->
+
+  <!-- ── FORM RECUPERAR SENHA ── -->
+  <div class="auth-form" id="aform-forgot" role="tabpanel">
+    <button type="button" class="auth-link" style="width:fit-content;margin-bottom:.8rem;font-size:.8rem;display:flex;align-items:center;gap:.3rem" onclick="authSwitchTab('login')">
+      <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      Voltar ao login
+    </button>
+    <h2 style="font-size:1.3rem;font-weight:700;color:#020733;margin-bottom:.2rem">Recuperar senha</h2>
+    <p style="font-size:.82rem;color:rgba(2,7,51,.55);margin-bottom:.5rem">Enviaremos um link de redefinição para seu e-mail.</p>
+    <div class="auth-alert" id="forgotAlert" role="alert"></div>
+    <div class="auth-field">
+      <label class="auth-label" for="forgotEmail">E-mail</label>
+      <div class="auth-input-wrap">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 7l10 7 10-7"/></svg>
+        <input class="auth-input" id="forgotEmail" type="email" placeholder="seu@email.com" autocomplete="email">
+      </div>
+    </div>
+    <button type="button" class="auth-btn auth-btn-primary" id="forgotBtn" onclick="doResetSenha()">
+      <div class="auth-spinner"></div>
+      <span class="auth-btn-text">Enviar link</span>
+    </button>
+  </div><!-- /aform-forgot -->
+
+  <!-- ── FORM SOLICITAR ACESSO ── -->
+  <div class="auth-form" id="aform-register" role="tabpanel">
+    <h2 style="font-size:1.3rem;font-weight:700;color:#020733;margin-bottom:.2rem">Solicitar Acesso</h2>
+    <p style="font-size:.82rem;color:rgba(2,7,51,.55);margin-bottom:.8rem">Recibos Pro · Fênix Soluções Tecnológicas</p>
 
     <!-- Passos visuais -->
     <div class="reg-steps">
       <div class="reg-step active" id="rStep1" title="Dados">1</div>
-      <div style="flex:1;max-width:30px;border-top:2px solid #dde3f0;margin-top:13px"></div>
+      <div class="reg-step-line"></div>
       <div class="reg-step" id="rStep2" title="Verificar e-mail">2</div>
-      <div style="flex:1;max-width:30px;border-top:2px solid #dde3f0;margin-top:13px"></div>
+      <div class="reg-step-line"></div>
       <div class="reg-step" id="rStep3" title="Aprovado">3</div>
     </div>
 
     <!-- ETAPA 1: Formulário -->
+        <!-- ETAPA 1: Formulário -->
     <div id="regForm">
-      <div class="reg-info-box">
-        <strong>📋 Como funciona?</strong>
-        Preencha os dados abaixo. Um código de verificação será enviado ao seu e-mail antes de prosseguir.
+      <div class="reg-info-box" style="background:#eef0ff;border:1px solid #c7d2fe;border-radius:9px;padding:12px 14px;font-size:.8rem;color:#1e293b;margin-bottom:14px;line-height:1.6">
+        <strong style="display:block;color:#040798;margin-bottom:3px">📋 Como funciona?</strong>
+        Preencha os dados abaixo. Um código de verificação será enviado ao seu e-mail.
       </div>
-      <div id="regErr" class="lerr" style="margin-bottom:10px"></div>
-      <!-- Honeypot — invisível para humanos, bots preenchem -->
+      <div class="auth-alert error" id="regErr" role="alert"></div>
+      <!-- Honeypot -->
       <div style="position:absolute;left:-9999px;top:-9999px;visibility:hidden" aria-hidden="true">
         <input type="text" id="rWebsite" name="website" tabindex="-1" autocomplete="off" placeholder="Website">
       </div>
-      <div class="lfield"><label>Nome completo *</label><input id="rNome" placeholder="Seu nome completo"></div>
-      <div class="lfield"><label>E-mail *</label><input id="rEmail" type="email" placeholder="seu@email.com"></div>
-      <div class="lfield"><label>Código de convite *</label><input id="rConvite" placeholder="Código enviado por quem te convidou" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"></div>
-      <div class="lfield"><label>Empresa / Organização</label><input id="rEmpresa" placeholder="Nome da empresa (opcional)"></div>
-      <div class="lfield"><label>Telefone</label><input id="rTel" placeholder="(00) 00000-0000"></div>
-      <div class="lfield"><label>Senha provisória *</label>
-        <input id="rSenha" type="password" placeholder="Mínimo 6 caracteres">
-        <div style="font-size:.71rem;color:#64748b;margin-top:3px">Você poderá alterar no primeiro acesso.</div>
+      <div class="auth-field">
+        <label class="auth-label" for="rNome">Nome completo *</label>
+        <div class="auth-input-wrap">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <input class="auth-input" id="rNome" placeholder="Seu nome completo">
+        </div>
       </div>
-      <div class="lfield"><label>Mensagem (opcional)</label>
-        <textarea id="rMsg" placeholder="Descreva brevemente como usará o sistema..." style="width:100%;padding:9px 12px;border:1.5px solid #dde3f0;border-radius:8px;font-size:.85rem;resize:none;height:68px;font-family:'DM Sans',sans-serif"></textarea>
+      <div class="auth-field">
+        <label class="auth-label" for="rEmail">E-mail *</label>
+        <div class="auth-input-wrap">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 7l10 7 10-7"/></svg>
+          <input class="auth-input" id="rEmail" type="email" placeholder="seu@email.com">
+        </div>
       </div>
-      <div style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:9px;padding:12px 14px;margin-bottom:14px">
-        <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:.84rem;font-weight:500;text-transform:none;letter-spacing:0;color:#1e293b">
+      <div class="auth-field">
+        <label class="auth-label" for="rConvite">Código de convite *</label>
+        <div class="auth-input-wrap">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M15 7h3a5 5 0 0 1 0 10h-3"/><path d="M9 7H6a5 5 0 0 0 0 10h3"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          <input class="auth-input" id="rConvite" placeholder="CÓDIGO-CONVITE" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
+        </div>
+      </div>
+      <div class="auth-field">
+        <label class="auth-label" for="rEmpresa">Empresa / Organização</label>
+        <div class="auth-input-wrap">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 21h18M3 7v14M21 7v14M9 21V11m6 10V11M3 7l9-4 9 4"/></svg>
+          <input class="auth-input" id="rEmpresa" placeholder="Nome da empresa (opcional)">
+        </div>
+      </div>
+      <div class="auth-field">
+        <label class="auth-label" for="rTel">Telefone</label>
+        <div class="auth-input-wrap">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.6a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6.1 6.1l1.5-1.3a2 2 0 0 1 2.1-.5c.8.3 1.7.5 2.6.7a2 2 0 0 1 1.7 2z"/></svg>
+          <input class="auth-input" id="rTel" data-mask="telefone" placeholder="(79) 99999-9999">
+        </div>
+      </div>
+      <div class="auth-field">
+        <label class="auth-label" for="rSenha">Senha provisória *</label>
+        <div class="auth-input-wrap">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <input class="auth-input" id="rSenha" type="password" placeholder="Mínimo 6 caracteres">
+          <button type="button" class="auth-eye" onclick="authTogglePwd('rSenha',this)" aria-label="Mostrar senha">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M1 12C3.5 5 20.5 5 23 12c-2.5 7-19.5 7-22 0z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <span style="font-size:.7rem;color:#64748b">Você poderá alterar no primeiro acesso.</span>
+      </div>
+      <div class="auth-field">
+        <label class="auth-label" for="rMsg">Mensagem (opcional)</label>
+        <textarea id="rMsg" class="auth-input" placeholder="Descreva brevemente como usará o sistema..." style="height:68px;resize:none;padding:.7rem .9rem .7rem .9rem"></textarea>
+      </div>
+      <div style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:9px;padding:12px 14px;margin-bottom:4px">
+        <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:.82rem;font-weight:500;color:#1e293b">
           <input type="checkbox" id="rTrialCheck" style="width:auto;padding:0;margin-top:2px;accent-color:#040798">
           <span><strong style="color:#15803d">🎁 Quero testar grátis por 7 dias</strong><br>
-          <span style="font-size:.75rem;color:#64748b">Após 7 dias, escolha um plano para continuar.</span></span>
+          <span style="font-size:.74rem;color:#64748b">Após 7 dias, escolha um plano para continuar.</span></span>
         </label>
       </div>
-      <button class="lbtn" onclick="enviarSolicitacao()" id="regBtn">📨 Enviar Solicitação</button>
-      <div style="text-align:center;margin-top:14px;font-size:.78rem;color:#64748b">
-        Já tem conta? <a href="#" onclick="mostrarLogin()" style="color:#040798;font-weight:600">Entrar</a>
-      </div>
-    </div>
+      <button class="auth-btn auth-btn-primary" id="regBtn" onclick="enviarSolicitacao()" style="margin-top:4px">
+        <div class="auth-spinner"></div>
+        <span class="auth-btn-text">📨 Enviar Solicitação</span>
+      </button>
+      <p class="auth-footer-card">Já tem conta? <button type="button" class="auth-link" onclick="authSwitchTab('login')">Entrar</button></p>
+    </div><!-- /regForm -->
 
-    <!-- ETAPA 2A: Validar código do e-mail -->
+    <!-- ETAPA 2A: Validar código -->
     <div id="regCodigo" style="display:none">
-      <div style="background:#eef0ff;border:1px solid #c7d2fe;border-radius:9px;padding:14px;margin-bottom:16px;text-align:center">
+      <div class="auth-cod-box">
         <div style="font-size:1.8rem;margin-bottom:6px">✉️</div>
         <strong style="display:block;color:#040798;margin-bottom:4px">Verifique seu e-mail</strong>
-        <p style="font-size:.8rem;color:#475569;line-height:1.6">Enviamos um código de <strong>6 dígitos</strong> para<br><strong id="regEmailCod"></strong><br>Digite abaixo para confirmar.</p>
+        <p style="font-size:.79rem;color:#475569;line-height:1.6">Enviamos um código de <strong>6 dígitos</strong> para<br><strong id="regEmailCod"></strong></p>
       </div>
-      <div id="regCodErr" class="lerr" style="margin-bottom:10px"></div>
-      <!-- Inputs individuais por dígito -->
-      <div id="regCodInputs" style="display:flex;gap:8px;justify-content:center;margin-bottom:16px">
-        <input type="number" class="rcod-digit" maxlength="1" inputmode="numeric" style="width:46px;height:54px;border:2px solid #dde3f0;border-radius:8px;text-align:center;font-size:1.4rem;font-weight:700;font-family:'DM Serif Display',serif;color:#040798;outline:none;-moz-appearance:textfield">
-        <input type="number" class="rcod-digit" maxlength="1" inputmode="numeric" style="width:46px;height:54px;border:2px solid #dde3f0;border-radius:8px;text-align:center;font-size:1.4rem;font-weight:700;font-family:'DM Serif Display',serif;color:#040798;outline:none;-moz-appearance:textfield">
-        <input type="number" class="rcod-digit" maxlength="1" inputmode="numeric" style="width:46px;height:54px;border:2px solid #dde3f0;border-radius:8px;text-align:center;font-size:1.4rem;font-weight:700;font-family:'DM Serif Display',serif;color:#040798;outline:none;-moz-appearance:textfield">
-        <input type="number" class="rcod-digit" maxlength="1" inputmode="numeric" style="width:46px;height:54px;border:2px solid #dde3f0;border-radius:8px;text-align:center;font-size:1.4rem;font-weight:700;font-family:'DM Serif Display',serif;color:#040798;outline:none;-moz-appearance:textfield">
-        <input type="number" class="rcod-digit" maxlength="1" inputmode="numeric" style="width:46px;height:54px;border:2px solid #dde3f0;border-radius:8px;text-align:center;font-size:1.4rem;font-weight:700;font-family:'DM Serif Display',serif;color:#040798;outline:none;-moz-appearance:textfield">
-        <input type="number" class="rcod-digit" maxlength="1" inputmode="numeric" style="width:46px;height:54px;border:2px solid #dde3f0;border-radius:8px;text-align:center;font-size:1.4rem;font-weight:700;font-family:'DM Serif Display',serif;color:#040798;outline:none;-moz-appearance:textfield">
+      <div class="auth-alert error" id="regCodErr" role="alert"></div>
+      <div class="auth-cod-inputs" id="regCodInputs">
+        <input type="number" class="auth-cod-digit" maxlength="1" inputmode="numeric">
+        <input type="number" class="auth-cod-digit" maxlength="1" inputmode="numeric">
+        <input type="number" class="auth-cod-digit" maxlength="1" inputmode="numeric">
+        <input type="number" class="auth-cod-digit" maxlength="1" inputmode="numeric">
+        <input type="number" class="auth-cod-digit" maxlength="1" inputmode="numeric">
+        <input type="number" class="auth-cod-digit" maxlength="1" inputmode="numeric">
       </div>
       <div style="text-align:center;margin-bottom:12px;font-size:.78rem;color:#64748b">
-        Código expira em: <strong id="regCodTimer" style="color:#040798;font-family:'DM Serif Display',serif">24:00:00</strong>
+        Código expira em: <strong id="regCodTimer" style="color:#040798">24:00:00</strong>
       </div>
-      <button class="lbtn" id="regCodBtn" onclick="confirmarCodigo()">✅ Confirmar Código</button>
-      <div style="text-align:center;margin-top:12px;font-size:.78rem;color:#64748b">
-        Não recebeu? <a href="#" onclick="reenviarCodigo()" style="color:#040798;font-weight:600">Reenviar código</a>
-        &nbsp;·&nbsp; <a href="#" onclick="voltarFormReg()" style="color:#64748b">Alterar e-mail</a>
-      </div>
-    </div>
+      <button class="auth-btn auth-btn-primary" id="regCodBtn" onclick="confirmarCodigo()">
+        <div class="auth-spinner"></div>
+        <span class="auth-btn-text">✅ Confirmar Código</span>
+      </button>
+      <p style="text-align:center;margin-top:12px;font-size:.78rem;color:#64748b">
+        Não recebeu? <button type="button" class="auth-link" onclick="reenviarCodigo()">Reenviar</button>
+        &nbsp;·&nbsp; <button type="button" class="auth-link" style="color:#64748b" onclick="voltarFormReg()">Alterar e-mail</button>
+      </p>
+    </div><!-- /regCodigo -->
 
-    <!-- ETAPA 2B: Aguardando aprovação do admin -->
+    <!-- ETAPA 2B: Aguardando aprovação -->
     <div id="regPending" style="display:none">
-      <div class="reg-pending-box">
-        <span class="ico">⏳</span>
-        <h3>Solicitação Enviada!</h3>
-        <p>E-mail confirmado com sucesso! Sua solicitação está aguardando aprovação do administrador.<br><br>
-        Você receberá um e-mail em <strong id="regEmailPend"></strong> quando seu acesso for liberado.</p>
+      <div style="text-align:center;padding:1rem 0">
+        <div style="font-size:2.5rem;margin-bottom:.7rem">⏳</div>
+        <h3 style="color:#040798;margin-bottom:.5rem">Solicitação Enviada!</h3>
+        <p style="font-size:.82rem;color:#475569;line-height:1.6">E-mail confirmado! Aguardando aprovação do administrador.<br>Você será notificado em <strong id="regEmailPend"></strong>.</p>
       </div>
-      <div style="text-align:center;margin-top:16px">
-        <button class="lbtn" onclick="mostrarLogin()" style="background:#64748b">← Voltar ao Login</button>
-      </div>
-    </div>
+      <button class="auth-btn auth-btn-primary" onclick="authSwitchTab('login')" style="background:#64748b;margin-top:.5rem">
+        <span class="auth-btn-text">← Voltar ao Login</span>
+      </button>
+    </div><!-- /regPending -->
 
     <p class="lterms">Ao continuar, você concorda com os <a href="https://fenicris-dev.github.io/Fenix-Core/fenix-termos-de-uso.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="https://fenicris-dev.github.io/Fenix-Core/fenix-politica-de-privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
-  </div><!-- /reg-card -->
-</div><!-- /regScreen -->
+  </div><!-- /aform-register -->
+  </div><!-- /auth-body -->
 
-<!-- ══ LOGIN ══ -->
-<div id="loginScreen">
-  <div class="lcard">
-    <div class="lcard-logo">
-      <img id="loginLogo" style="height:72px;width:auto;display:block;margin:0 auto 10px;filter:drop-shadow(0 2px 8px rgba(4,7,152,.18))" alt="Fênix">
-      <h1>Recibos Pro</h1>
-      <p>Fênix Soluções Tecnológicas</p>
-    </div>
-    <div id="loginErr" class="lerr"></div>
-    <div class="lfield"><label>E-mail</label><input id="lEmail" type="email" placeholder="seu@email.com" onkeydown="if(event.key==='Enter')doLogin()"></div>
-    <div class="lfield"><label>Senha</label><input id="lSenha" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
-    <div style="text-align:right;margin-top:-6px;margin-bottom:4px">
-      <a href="#" onclick="abrirEsqueciSenha()" style="color:#64748b;font-size:.72rem;text-decoration:none">Esqueci minha senha</a>
-    </div>
-    <button class="lbtn" id="loginBtn" onclick="doLogin()">Entrar →</button>
-    <div class="lsep"><span>ou</span></div>
-    <button class="gbtn" id="googleBtn" type="button" onclick="doLoginGoogle()"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg> Entrar com o Google</button>
-    <div style="text-align:center;margin-top:12px;font-size:.78rem;color:#64748b">
-      Não tem conta? <a href="#" onclick="mostrarRegistro()" style="color:#040798;font-weight:600">Solicitar acesso</a>
-    </div>
-    <p class="lterms">Ao continuar, você concorda com os <a href="https://fenicris-dev.github.io/Fenix-Core/fenix-termos-de-uso.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="https://fenicris-dev.github.io/Fenix-Core/fenix-politica-de-privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
-    <div class="lfoot fx-foot fx-one" style="margin-top:14px"><span class="fx-ano">2026</span> <a href="https://wa.me/5579999680880" target="_blank" rel="noopener">&lt;Cristiano Fênix/&gt;</a> | <a href="https://www.instagram.com/fenixsolucoestecnologicas/" target="_blank" rel="noopener">© Fênix Soluções Tecnológicas</a> <span class="fx-v">· v6.4</span></div>
-  </div>
-</div>
+</div><!-- /auth-card -->
+
+<!-- Rodapé da tela de auth -->
+<footer class="auth-page-foot"><span class="fx-ano">2026</span> <a href="https://wa.me/5579999680880" target="_blank" rel="noopener">&lt;Cristiano Fênix/&gt;</a> | <a href="https://www.instagram.com/fenixsolucoestecnologicas/" target="_blank" rel="noopener">© Fênix Soluções Tecnológicas</a> <span class="fx-v" data-fx-selo="· ">· v6.5</span></footer>
+
+</div><!-- /loginScreen -->
 
 
 <!-- ══ TELA PLANO EXPIRADO ══ -->
@@ -977,7 +1144,7 @@ textarea{resize:vertical;min-height:68px}
 
 <div class="mw">
   <div class="tbar">
-    <h2 id="ttl">🏢 Empresas</h2><span style="font-size:.6rem;color:var(--gz);font-weight:400;opacity:.7;margin-left:6px"> v6.4</span>
+    <h2 id="ttl">🏢 Empresas</h2><span style="font-size:.6rem;color:var(--gz);font-weight:400;opacity:.7;margin-left:6px" data-fx-selo=" "> v6.5</span>
     <div class="etag" id="etag">⚠️ Sem empresa</div>
     <div class="conn-badge conn-online" id="connBadge">
       <span class="conn-dot"></span>
@@ -1222,7 +1389,10 @@ textarea{resize:vertical;min-height:68px}
     <div id="pSobre" class="pn">
       <div class="sob-card"><h3>Fênix Recibo Profissional</h3>
         <p style="font-size:.85rem">Versão <strong id="sobVer"></strong> · Criado em 01/01/2026 · Última modificação: <strong id="sobMod"></strong></p>
-        <p style="font-size:.8rem;color:var(--gz);margin-top:6px">Fênix Soluções Tecnológicas · Aracaju/SE</p></div>
+        <p style="font-size:.8rem;color:var(--gz);margin-top:6px">Fênix Soluções Tecnológicas · Aracaju/SE</p>
+        <p style="font-size:.8rem;margin-top:8px">Neste aparelho: primeiro acesso <strong id="sobPrim">—</strong> · última atualização <strong id="sobUlt">—</strong> · acessos <strong id="sobAcc">—</strong></p>
+        <div id="sobSelo" style="margin-top:8px"><span style="font-size:.8rem;font-weight:700" data-fx-selo="">v6.5</span></div>
+        <div id="sobCompartilhar" style="margin-top:10px"></div></div>
       <details class="sob-acc"><summary>📜 Changelog</summary><div class="in" id="sobChg"></div></details>
       <details class="sob-acc"><summary>📖 Manual do usuário</summary><div class="in"><div class="man" id="sobMan"></div>
         <button class="btn bp" style="min-height:44px;margin-top:10px" onclick="baixarManualPDF()">⬇️ Baixar Manual (PDF)</button></div></details>
@@ -1417,7 +1587,7 @@ textarea{resize:vertical;min-height:68px}
     </div>
 
   </div>
-  <footer class="fx-foot fx-one fx-main"><span class="fx-ano">2026</span> <a href="https://wa.me/5579999680880" target="_blank" rel="noopener">&lt;Cristiano Fênix/&gt;</a> | <a href="https://www.instagram.com/fenixsolucoestecnologicas/" target="_blank" rel="noopener">© Fênix Soluções Tecnológicas</a> <span class="fx-v">· v6.4</span></footer>
+  <footer class="fx-foot fx-one fx-main"><span class="fx-ano">2026</span> <a href="https://wa.me/5579999680880" target="_blank" rel="noopener">&lt;Cristiano Fênix/&gt;</a> | <a href="https://www.instagram.com/fenixsolucoestecnologicas/" target="_blank" rel="noopener">© Fênix Soluções Tecnológicas</a> <span class="fx-v" data-fx-selo="· ">· v6.5</span></footer>
 </div>
 </div><!-- /app -->
 
@@ -1460,17 +1630,17 @@ textarea{resize:vertical;min-height:68px}
 <!-- ══ MODAL EMPRESA ══ -->
 <div class="mbg" id="mEmp">
   <div class="modal" style="max-width:660px">
-    <div class="mh"><h3 id="mEmpTtl">Nova Empresa</h3><button class="mx" onclick="fechaME()">✕</button></div>
+    <div class="mh"><h3 id="mEmpTtl">Nova Empresa</h3><button class="mx" onclick="tentarFecharME()">✕</button></div>
     <div class="g2" style="margin-bottom:11px">
       <div class="f"><label>CNPJ</label>
-        <div class="ir"><input id="eCNPJ" placeholder="00.000.000/0001-00">
+        <div class="ir"><input id="eCNPJ" data-mask="cnpj" placeholder="00.000.000/0001-00">
         <button class="btn bo sm" onclick="bEmpCNPJ()">🔍</button></div>
       </div>
       <div class="f"><label>Razão Social *</label><input id="eNome" placeholder="Nome da empresa"></div>
       <div class="f s2"><label>Endereço (Rua, Nº, Bairro)</label><input id="eEnd" placeholder="Rua, nº, bairro"></div>
       <div class="f"><label>Cidade *</label><input id="eCidade" placeholder="Ex: Aracaju"></div>
       <div class="f"><label>UF *</label><input id="eUF" placeholder="SE" maxlength="2" oninput="this.value=this.value.toUpperCase()"></div>
-      <div class="f"><label>Telefone</label><input id="eTel" placeholder="(00) 00000-0000"></div>
+      <div class="f"><label>Telefone</label><input id="eTel" data-mask="telefone" placeholder="(00) 00000-0000"></div>
       <div class="f"><label>E-mail</label><input id="eEmail" placeholder="contato@empresa.com"></div>
     </div>
     <div class="g3" style="margin-bottom:12px">
@@ -1492,7 +1662,7 @@ textarea{resize:vertical;min-height:68px}
     </div>
     <div class="ac">
       <button class="btn bp" onclick="salvarE()">💾 Salvar</button>
-      <button class="btn bg" onclick="fechaME()">Cancelar</button>
+      <button class="btn bg" onclick="tentarFecharME()">Cancelar</button>
     </div>
   </div>
 </div>
@@ -1500,14 +1670,14 @@ textarea{resize:vertical;min-height:68px}
 <!-- ══ MODAL PROFISSIONAL ══ -->
 <div class="mbg" id="mProf">
   <div class="modal" style="max-width:560px">
-    <div class="mh"><h3 id="mProfTtl">Novo Profissional</h3><button class="mx" onclick="fechaMProf()">✕</button></div>
+    <div class="mh"><h3 id="mProfTtl">Novo Profissional</h3><button class="mx" onclick="tentarFecharMProf()">✕</button></div>
     <div class="g2" style="margin-bottom:11px">
       <div class="f"><label>Nome completo *</label><input id="pNome" placeholder="Ex: Dr. João Silva"></div>
       <div class="f"><label>Cargo / Título</label><input id="pCargo" placeholder="Ex: Engenheiro Civil"></div>
       <div class="f"><label>Registro profissional</label><input id="pReg" placeholder="Ex: CREA 12345-6/SE"></div>
-      <div class="f"><label>CPF (opcional)</label><input id="pCPF" placeholder="000.000.000-00"></div>
+      <div class="f"><label>CPF (opcional)</label><input id="pCPF" data-mask="cpf" placeholder="000.000.000-00"></div>
       <div class="f"><label>E-mail</label><input id="pEmail" placeholder="prof@empresa.com"></div>
-      <div class="f"><label>Telefone</label><input id="pTel" placeholder="(00) 00000-0000"></div>
+      <div class="f"><label>Telefone</label><input id="pTel" data-mask="telefone" placeholder="(00) 00000-0000"></div>
     </div>
     <div class="g2" style="margin-bottom:12px">
       <div class="f"><label>Assinatura</label>
@@ -1523,7 +1693,7 @@ textarea{resize:vertical;min-height:68px}
     </div>
     <div class="ac">
       <button class="btn bp" onclick="salvarProf()">💾 Salvar</button>
-      <button class="btn bg" onclick="fechaMProf()">Cancelar</button>
+      <button class="btn bg" onclick="tentarFecharMProf()">Cancelar</button>
     </div>
   </div>
 </div>
@@ -1680,6 +1850,7 @@ const SPLASH_LOGO_B64 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQQAAADIC
 (function injectLogos(){
   // Espera DOM estar pronto
   function set(){
+    var _al=document.getElementById('authLogo'); if(_al) _al.src=SPLASH_LOGO_B64; /* logo branca no topo em degradê (Livro) */
     ['loginLogo','regLogo'].forEach(id=>{
       const el=document.getElementById(id);
       if(el) el.src=FENIX_LOGO_B64;
@@ -1896,15 +2067,47 @@ window.addEventListener('load',()=>{
   });
 });
 
-// Navega entre login / registro
+// ══ AUTH-CARD — funções do template de login v1.1 ══════
+function authSwitchTab(tab){
+  ['login','register','forgot'].forEach(function(x){
+    var f=$i('aform-'+x),b=$i('atab-'+x);
+    if(f) f.classList.remove('active');
+    if(b){ b.classList.remove('active'); b.setAttribute('aria-selected','false'); }
+  });
+  var form=$i('aform-'+tab), tb=$i('atab-'+tab);
+  if(form) form.classList.add('active');
+  if(tb){ tb.classList.add('active'); tb.setAttribute('aria-selected','true'); }
+}
+function authTogglePwd(inputId,btn){
+  var input=$i(inputId); if(!input) return;
+  var oculto=input.type==='password';
+  input.type=oculto?'text':'password';
+  btn.setAttribute('aria-label',oculto?'Ocultar senha':'Mostrar senha');
+  var sv=btn.querySelector('svg'); if(!sv) return;
+  sv.innerHTML=oculto
+    ?'<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+    :'<path d="M1 12C3.5 5 20.5 5 23 12c-2.5 7-19.5 7-22 0z"/><circle cx="12" cy="12" r="3"/>';
+}
+function authSetLoading(btnId,loading){
+  var b=$i(btnId); if(!b) return;
+  b.classList.toggle('loading',!!loading); b.disabled=!!loading;
+}
+function authShowAlert(elId,msg,type){
+  var el=$i(elId); if(!el) return;
+  el.textContent=msg; el.style.display=''; el.className='auth-alert visible '+(type||'error');
+}
+function authHideAlert(elId){ var el=$i(elId); if(el){ el.className='auth-alert'; el.style.display=''; } }
+
+// Navega entre login / registro (nomes mantidos: o resto do app chama estas funções)
 function mostrarLogin(){
-  $i('regScreen').style.display='none';
   $i('loginScreen').style.display='flex';
+  resetarFormReg();
+  authSwitchTab('login');
 }
 function mostrarRegistro(){
-  $i('loginScreen').style.display='none';
-  $i('regScreen').style.display='flex';
+  $i('loginScreen').style.display='flex';
   resetarFormReg();
+  authSwitchTab('register');
 }
 function resetarFormReg(){
   ['rNome','rEmail','rEmpresa','rTel','rSenha','rMsg','rConvite'].forEach(id=>{ const el=$i(id);if(el)el.value=''; });
@@ -2083,7 +2286,7 @@ function mostrarEtapaCodigo(email){
 // ── Inputs de dígito único ──
 let _codCountdownTimer = null;
 function iniciarInputsCodigo(){
-  const inputs = document.querySelectorAll('.rcod-digit');
+  const inputs = document.querySelectorAll('.auth-cod-digit');
   inputs.forEach((inp,i)=>{
     // Remove ::-webkit-outer-spin-button via JS
     inp.addEventListener('input',()=>{
@@ -2123,7 +2326,7 @@ function iniciarCountdownCodigo(){
 
 // ── Confirmar código digitado ──
 async function confirmarCodigo(){
-  const inputs = document.querySelectorAll('.rcod-digit');
+  const inputs = document.querySelectorAll('.auth-cod-digit');
   const digitado = [...inputs].map(x=>x.value).join('');
   const errEl  = $i('regCodErr');
   const btn    = $i('regCodBtn');
@@ -2250,8 +2453,8 @@ async function reenviarCodigo(){
     notif('Novo código enviado para '+_regEmail+' ✉️');
     iniciarCountdownCodigo();
     // Limpa os inputs
-    document.querySelectorAll('.rcod-digit').forEach(i=>i.value='');
-    document.querySelectorAll('.rcod-digit')[0].focus();
+    document.querySelectorAll('.auth-cod-digit').forEach(i=>i.value='');
+    document.querySelectorAll('.auth-cod-digit')[0].focus();
   }catch(e){ notif('Erro ao reenviar: '+e.message,'err'); }
 }
 
@@ -2328,41 +2531,35 @@ async function doLogin(){
   }
 }
 
-function showLE(m){const el=$i('loginErr');el.textContent=m;el.style.display='block';setTimeout(()=>el.style.display='none',6000)}
+var _leTimer=null;
+function showLE(m){
+  authShowAlert('loginErr',m,'error');
+  clearTimeout(_leTimer); _leTimer=setTimeout(function(){ authHideAlert('loginErr'); },6000);
+}
 
-// ── ESQUECI MINHA SENHA ─────────────────────────────────
+// ── ESQUECI MINHA SENHA (aba "Recuperar senha" do auth-card) ─────────────
 function abrirEsqueciSenha(){
-  const err=$i('esqErr');err.textContent='';err.style.color='#dc2626';
-  $i('esqEmail').value=$i('lEmail').value||'';
-  $i('esqSenhaOverlay').classList.add('on');
-  setTimeout(()=>$i('esqEmail').focus(),100);
+  var le=$i('lEmail'); if($i('forgotEmail')) $i('forgotEmail').value=le?le.value:'';
+  authHideAlert('forgotAlert');
+  authSwitchTab('forgot');
+  setTimeout(function(){ var f=$i('forgotEmail'); if(f) f.focus(); },100);
 }
-function fecharEsqueciSenha(){
-  $i('esqSenhaOverlay').classList.remove('on');
-}
-async function enviarResetSenha(){
-  const email=$i('esqEmail').value.trim();
-  const err=$i('esqErr');
-  err.style.color='#dc2626';
-  if(!email){err.textContent='Informe seu e-mail.';return}
-  const btn=$i('esqBtn');
-  btn.disabled=true;btn.textContent='Enviando...';
+function fecharEsqueciSenha(){ authSwitchTab('login'); }
+async function doResetSenha(){
+  var email=($i('forgotEmail')?$i('forgotEmail').value:'').trim();
+  if(!email){ authShowAlert('forgotAlert','Informe seu e-mail.','error'); return; }
+  authSetLoading('forgotBtn',true); authHideAlert('forgotAlert');
   try{
     await fbAuth.sendPasswordResetEmail(email);
-    err.style.color='#16a34a';
-    err.textContent='Link enviado! Verifique sua caixa de entrada (e spam).';
-    btn.textContent='✅ Enviado';
-    setTimeout(()=>{ fecharEsqueciSenha(); btn.disabled=false; btn.textContent='✉️ Enviar link de recuperação'; },2500);
+    authShowAlert('forgotAlert','Link enviado! Verifique sua caixa de entrada (e o spam).','success');
+    setTimeout(function(){ authSwitchTab('login'); authHideAlert('forgotAlert'); authSetLoading('forgotBtn',false); },3000);
   }catch(e){
-    const m={
-      'auth/user-not-found':'Não encontramos conta com este e-mail.',
-      'auth/invalid-email':'E-mail inválido.',
-      'auth/too-many-requests':'Muitas tentativas. Aguarde alguns minutos.'
-    };
-    err.textContent=m[e.code]||'Erro: '+e.message;
-    btn.disabled=false;btn.textContent='✉️ Enviar link de recuperação';
+    var msgs={'auth/user-not-found':'Não encontramos conta com este e-mail.','auth/invalid-email':'E-mail inválido.','auth/too-many-requests':'Muitas tentativas. Aguarde alguns minutos.'};
+    authShowAlert('forgotAlert',msgs[e.code]||'Erro: '+e.message,'error');
+    authSetLoading('forgotBtn',false);
   }
 }
+async function enviarResetSenha(){ await doResetSenha(); }
 
 // ── PÓS-LOGIN ─────────────────────────────────────────
 async function loginSuccess(user){
@@ -2441,6 +2638,7 @@ async function abrirApp(){
   atualizarNum();renderProfList();populaSelProf();updPINConfig();
   iniciarRealtimeSync(); // ← tempo real entre dispositivos
   setTimeout(lembreteBackup,6000);
+  iniciarCompartilhar();
   onbVerificar();
 }
 
@@ -2470,7 +2668,7 @@ function iniciarRealtimeSync(){
   _unsubscribeRT=()=>unsubs.forEach(u=>u());
 }
 
-function doLogout(){if(!confirm('Sair da conta?')) return;userStoredPin=null;fbUser=null;fbAuth.signOut();}
+async function doLogout(){if(!await confirmarSimples('Sair da conta','Deseja encerrar a sessão neste aparelho?','Sair')) return;userStoredPin=null;fbUser=null;fbAuth.signOut();}
 
 // ── BUSCAR PIN NO FIRESTORE ───────────────────────────
 async function carregarPinFirestore(user){
@@ -2748,7 +2946,7 @@ async function aprovarUsuario(uid,email,nome){
 }
 
 async function rejeitarUsuario(uid){
-  if(!confirm('Rejeitar esta solicitação?')) return;
+  if(!await confirmarSimples('Rejeitar solicitação','Rejeitar esta solicitação de acesso?','Rejeitar')) return;
   await fbDB.collection('solicitacoes').doc(uid).update({status:'rejeitado'}).catch(()=>{});
   await fbDB.collection('usuarios').doc(uid).update({status:'rejeitado'}).catch(()=>{});
   notif('Solicitação rejeitada.');
@@ -2756,9 +2954,7 @@ async function rejeitarUsuario(uid){
 }
 
 async function reativarUsuario(uid,email,nome){
-  if(!confirm(`Reativar solicitação de ${nome}?
-
-Você poderá definir o plano de acesso na próxima tela.`)) return;
+  if(!await confirmarSimples('Reativar solicitação','Reativar a solicitação de '+nome+'? Você poderá definir o plano de acesso na próxima tela.','Reativar')) return;
   await fbDB.collection('solicitacoes').doc(uid).update({status:'pendente'}).catch(()=>{});
   await fbDB.collection('usuarios').doc(uid).update({status:'pendente'}).catch(()=>{});
   notif(`↩️ ${nome} reativado como Pendente — defina o plano para aprovar.`,'info');
@@ -2766,7 +2962,7 @@ Você poderá definir o plano de acesso na próxima tela.`)) return;
 }
 
 async function revogarUsuario(uid){
-  if(!confirmApagar('Revogar o acesso deste usuário?')) return;
+  if(!await confirmApagar('Revogar o acesso deste usuário?')) return;
   await fbDB.collection('usuarios').doc(uid).update({status:'revogado'}).catch(()=>{});
   await fbDB.collection('solicitacoes').doc(uid).update({status:'rejeitado'}).catch(()=>{});
   notif('Acesso revogado.');
@@ -2786,7 +2982,7 @@ async function excluirDefinitivo(uid, nome, email){
     `• Marcar a conta para exclusão no Firebase Auth\n\n` +
     `Esta ação NÃO pode ser desfeita. Confirmar?`;
 
-  if(!confirm(confirmMsg)) return;
+  if(!await confirmApagar(confirmMsg,'EXCLUIR')) return;
 
   try{
     // Deleta docs do Firestore
@@ -2834,7 +3030,7 @@ async function limparExpirados(){
 // ══ DARK MODE ═════════════════════════════════════════
 
 // ══════════════════════════════════════════════════════
-// CONFIGURAÇÃO DE PLANOS — v6.4
+// CONFIGURAÇÃO DE PLANOS — v6.5
 // ══════════════════════════════════════════════════════
 const PLANOS_CONFIG = [
   {id:'trial',    nome:'Trial Gratuito', dias:7,    creditos:null, icone:'🎁', destaque:false},
@@ -3084,7 +3280,7 @@ async function toggleConvite(cod,ativoAtual){
   }catch(e){ notif('Erro ao atualizar convite','err'); }
 }
 async function excluirConvite(cod){
-  if(!confirmApagar('Excluir o convite '+cod+'? Quem ainda não usou não vai mais conseguir solicitar acesso com ele.')) return;
+  if(!await confirmApagar('Excluir o convite '+cod+'? Quem ainda não usou não vai mais conseguir solicitar acesso com ele.')) return;
   try{
     await fbDB.collection('convites').doc(cod).delete();
     notif('Convite excluído');
@@ -3339,7 +3535,7 @@ async function salvarPIN(){
 
 // Painel Configurações — Remover PIN
 async function removerPIN(){
-  if(!confirm('Remover o PIN de acesso? O app ficará sem proteção de PIN.')) return;
+  if(!await confirmarSimples('Remover PIN','Remover o PIN de acesso? O app ficará sem proteção de PIN.','Remover')) return;
   if(fbDB&&fbUser){
     try{await fbDB.collection('usuarios').doc(fbUser.uid).update({pinHash:firebase.firestore.FieldValue.delete(),pin:firebase.firestore.FieldValue.delete()});}
     catch(e){console.warn(e);}
@@ -3421,13 +3617,13 @@ function renderE(){
     </div>`).join('');
 }
 function ativar(id){DB.AI.s(id);renderE();updTag();updStats();notif('Empresa ativa!')}
-function excluirE(id){
+async function excluirE(id){
   const es=DB.E.g();const emp=es.find(e=>e.id===id);if(!emp)return;
   const rv=DB.R.g().filter(r=>r.empresa&&r.empresa.id===id);
   if(rv.length>0){
-    if(!confirmApagar(`⚠️ "${emp.nome}" possui ${rv.length} recibo(s) vinculado(s).\n\nExcluir mesmo assim?\n(Cancelar = recomendado — preserva histórico)`))return;
+    if(!await confirmApagar(`⚠️ "${emp.nome}" possui ${rv.length} recibo(s) vinculado(s).\n\nExcluir mesmo assim?\n(Cancelar = recomendado — preserva histórico)`))return;
   }else{
-    if(!confirmApagar(`Excluir a empresa "${emp.nome}"?`))return;
+    if(!await confirmApagar(`Excluir a empresa "${emp.nome}"?`))return;
   }
   const novas=es.filter(e=>e.id!==id);
   localStorage.setItem('empresas',JSON.stringify(novas));fsDel('empresas',id);
@@ -3439,7 +3635,7 @@ function abrirME(){
   ['eCNPJ','eNome','eEnd','eCidade','eUF','eTel','eEmail'].forEach(id=>$i(id).value='');
   iT.logo='';iT.assin='';iT.carimbo='';
   rb('bLogo','🖼️','logo');rb('bAssin','✍️','assinatura');rb('bCarimbo','🔖','carimbo');
-  $i('mEmp').classList.add('on');
+  $i('mEmp').classList.add('on');_snapModal.mEmp=_snapForm('mEmp');
 }
 function editar(id){
   empEd=id;const e=DB.E.g().find(x=>x.id===id);if(!e) return;
@@ -3449,8 +3645,26 @@ function editar(id){
   $i('eTel').value=e.tel||'';$i('eEmail').value=e.email||'';
   iT.logo=e.logo||'';iT.assin=e.assin||'';iT.carimbo=e.carimbo||'';
   mi('bLogo',e.logo,'🖼️');mi('bAssin',e.assin,'✍️');mi('bCarimbo',e.carimbo,'🔖');
-  $i('mEmp').classList.add('on');
+  $i('mEmp').classList.add('on');_snapModal.mEmp=_snapForm('mEmp');
 }
+// Regra 71: não perder o que foi digitado. Os botões ✕ e Cancelar perguntam se houver alteração;
+// o fechamento feito pelo próprio app (depois de salvar) continua direto em fechaME()/fechaMProf().
+var _snapModal={};
+function _snapForm(id){
+  var m=$i(id); if(!m) return '';
+  var campos=Array.prototype.map.call(m.querySelectorAll('input,select,textarea'),function(e){
+    return (e.type==='checkbox'||e.type==='radio')?(e.checked?'1':'0'):e.value;
+  }).join('\u0001');
+  var imgs=(id==='mEmp'?[iT.logo,iT.assin,iT.carimbo]:[iTP.assin,iTP.carimbo]).map(function(x){return (x||'').length}).join(',');
+  return campos+'|'+imgs;
+}
+function _tentarFechar(id,fechar){
+  var mudou=_snapModal[id]!==undefined&&_snapForm(id)!==_snapModal[id];
+  if(!mudou||!(window.FenixCore&&FenixCore.saida)){ fechar(); return; }
+  FenixCore.saida.confirmar('Você tem alterações que ainda não foram salvas. Deseja sair mesmo assim?').then(function(sair){ if(sair) fechar(); });
+}
+function tentarFecharME(){ _tentarFechar('mEmp',fechaME); }
+function tentarFecharMProf(){ _tentarFechar('mProf',fechaMProf); }
 function fechaME(){$i('mEmp').classList.remove('on')}
 async function salvarE(){
   const n=$i('eNome').value.trim();if(!n){notif('Informe o nome','err');return}
@@ -3464,7 +3678,7 @@ async function salvarE(){
       if(DB.AI.g()===dup.id){
         notif(`⛔ CNPJ já pertence à empresa ATIVA: "${dup.nome}"`,'err');return;
       }
-      const ok=confirm(`⚠️ CNPJ já cadastrado (empresa inativa):\n\n"${dup.nome}"\n\nOK = REATIVAR e mesclar dados\nCancelar = abortar`);
+      const ok=await confirmarSimples(`⚠️ CNPJ já cadastrado (empresa inativa):\n\n"${dup.nome}"\n\nConfirmar = REATIVAR e mesclar dados\nCancelar = abortar`);
       if(!ok)return;
       const idx=es.findIndex(e=>e.id===dup.id);
       if(idx>=0){
@@ -3486,7 +3700,7 @@ async function salvarE(){
   // ── Avisa nome duplicado ──
   const dupNome=es.find(e=>e.nome.trim().toLowerCase()===n.toLowerCase()&&e.id!==empEd);
   if(dupNome){
-    const ok=confirm(`⚠️ Já existe uma empresa com o nome "${dupNome.nome}".\n\nDeseja cadastrar mesmo assim (CNPJs diferentes)?`);
+    const ok=await confirmarSimples(`⚠️ Já existe uma empresa com o nome "${dupNome.nome}".\n\nDeseja cadastrar mesmo assim (CNPJs diferentes)?`);
     if(!ok)return;
   }
 
@@ -3535,7 +3749,7 @@ function abrirMProf(){
   profEd=null;$i('mProfTtl').textContent='Novo Profissional';
   ['pNome','pCargo','pReg','pCPF','pEmail','pTel'].forEach(id=>$i(id).value='');
   iTP.assin='';iTP.carimbo='';mi('bPAssin','','✍️');mi('bPCarimbo','','🔖');
-  $i('mProf').classList.add('on');
+  $i('mProf').classList.add('on');_snapModal.mProf=_snapForm('mProf');
 }
 function editarProf(id){
   profEd=id;const p=DB.P.g().find(x=>x.id===id);if(!p) return;
@@ -3544,7 +3758,7 @@ function editarProf(id){
   $i('pCPF').value=p.cpf||'';$i('pEmail').value=p.email||'';$i('pTel').value=p.tel||'';
   iTP.assin=p.assin||'';iTP.carimbo=p.carimbo||'';
   mi('bPAssin',p.assin,'✍️');mi('bPCarimbo',p.carimbo,'🔖');
-  $i('mProf').classList.add('on');
+  $i('mProf').classList.add('on');_snapModal.mProf=_snapForm('mProf');
 }
 function fechaMProf(){$i('mProf').classList.remove('on')}
 async function salvarProf(){
@@ -3561,7 +3775,7 @@ async function salvarProf(){
   // ── Avisa nome duplicado ──
   const dupNome=profs.find(p=>p.nome.trim().toLowerCase()===n.toLowerCase()&&p.id!==profEd);
   if(dupNome){
-    const ok=confirm(`⚠️ Já existe o profissional "${dupNome.nome}".\n\nCadastrar mesmo assim?`);
+    const ok=await confirmarSimples(`⚠️ Já existe o profissional "${dupNome.nome}".\n\nCadastrar mesmo assim?`);
     if(!ok)return;
   }
 
@@ -3571,8 +3785,8 @@ async function salvarProf(){
   localStorage.setItem('profissionais',JSON.stringify(profs));
   fechaMProf();renderProfList();populaSelProf();notif('Profissional salvo!');
 }
-function excluirProf(id){
-  if(!confirmApagar('Excluir?')) return;
+async function excluirProf(id){
+  if(!await confirmApagar('Excluir?')) return;
   const p=DB.P.g().filter(x=>x.id!==id);
   localStorage.setItem('profissionais',JSON.stringify(p));fsDel('profissionais',id);
   renderProfList();populaSelProf();notif('Removido');
@@ -3749,14 +3963,58 @@ function dataFmt(ds,emp){
 function anonCPF(r){const d=r.replace(/\D/g,'').padStart(11,'0');return`***.${d.slice(3,6)}.${d.slice(6,9)}-**`}
 
 // ── v5.3: helpers de exibição (NÃO alteram dados gravados) ──
-var APP_VERSION='6.4';
+var APP_VERSION='6.5';
+var NOME_APP_CORE='fenix-recibos-profissionais';
 function fmtBRL(v){var n=Number(v);if(!isFinite(n))n=0;return n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function fmtDoc(v){var d=String(v||'').replace(/\D/g,'');if(d.length===14)return fmtCNPJ(d);if(d.length===11)return fmtCPF(d);return v||''}
-function confirmApagar(msg){var r=prompt(msg+'\n\nPara confirmar, digite APAGAR:');if(r===null)return false;if(String(r).trim().toUpperCase()==='APAGAR')return true;notif('Ação cancelada: palavra incorreta');return false}
+// Janela de confirmação do app. Com `palavra`, o botão só libera depois de digitá-la (regra: ações destrutivas).
+function confirmarModal(titulo,msg,o){
+  o=o||{};
+  return new Promise(function(resolve){
+    var palavra=o.palavra?String(o.palavra).toUpperCase():'';
+    var ativo=document.activeElement;
+    var ov=document.createElement('div');ov.className='confirm-overlay';
+    ov.setAttribute('role','alertdialog');ov.setAttribute('aria-modal','true');
+    ov.innerHTML='<div class="confirm-modal"><h3></h3><p></p>'+
+      (palavra?'<div class="confirm-word"></div><input type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">':'')+
+      '<div class="confirm-modal-btns"><button type="button" class="btn bg" data-c="n">Cancelar</button>'+
+      '<button type="button" class="btn '+(palavra?'bd2':'bp')+'" data-c="s"></button></div></div>';
+    ov.querySelector('h3').textContent=titulo||'Confirmar';
+    ov.querySelector('p').textContent=msg||'';
+    var ok=ov.querySelector('[data-c="s"]'),no=ov.querySelector('[data-c="n"]'),inp=ov.querySelector('input');
+    ok.textContent=o.ok||'Confirmar';
+    if(palavra){
+      ov.querySelector('.confirm-word').textContent='Digite '+palavra+' para confirmar';
+      inp.setAttribute('aria-label','Digite '+palavra+' para confirmar');
+      ok.disabled=true;
+      inp.addEventListener('input',function(){ ok.disabled=(inp.value.trim().toUpperCase()!==palavra); });
+    }
+    function fim(r){
+      document.removeEventListener('keydown',tecla,true); ov.remove();
+      try{ if(ativo&&ativo.focus) ativo.focus(); }catch(e){}
+      resolve(r);
+    }
+    function tecla(ev){
+      if(ev.key==='Escape'){ ev.stopPropagation(); fim(false); }
+      else if(ev.key==='Enter'&&!ok.disabled&&document.activeElement!==no){ ev.preventDefault(); fim(true); }
+    }
+    document.addEventListener('keydown',tecla,true);
+    ok.addEventListener('click',function(){ fim(true); });
+    no.addEventListener('click',function(){ fim(false); });
+    ov.addEventListener('click',function(ev){ if(ev.target===ov) fim(false); });
+    document.body.appendChild(ov);
+    (palavra?inp:ok).focus();
+  });
+}
+// Exclusões: o usuário precisa digitar a palavra (padrão APAGAR).
+function confirmApagar(msg,palavra){ return confirmarModal('Confirmar exclusão',msg,{palavra:palavra||'APAGAR',ok:'Excluir'}); }
+// Perguntas comuns (sair, rejeitar, sobrescrever...): sem digitar, mas em janela própria. confirmarSimples(msg) ou (titulo,msg,botao)
+function confirmarSimples(a,b,c){ return b===undefined?confirmarModal('Confirmação',a,{ok:'Confirmar'}):confirmarModal(a,b,{ok:c||'Confirmar'}); }
 document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('.fx-ano').forEach(function(e){e.textContent=new Date().getFullYear()})});
 
 // ── v5.3: Sobre / Changelog / Manual ──
 var CHANGELOG=[
+ {v:'6.5',d:'30/12/2026',t:['Tela de entrada no layout oficial do Livro das Regras (abas Entrar, Solicitar acesso e Recuperar senha), mantendo o Entrar com Google, o código de convite e os links de Termos e Política','Confirmação digitada em janela própria (sem a caixa do navegador) para excluir empresa, recibo, profissional, cliente e convite e para revogar acesso; perguntas comuns (sair, rejeitar, sobrescrever) também em janela própria','Fênix Core pelo carregador oficial; selo "v6.5 | c ..." lido do Core no cabeçalho, nos rodapés, na tela Sobre e nos PDFs','Sobre: acessos, primeiro acesso e última atualização neste aparelho, e botão Compartilhar','Lembrete de backup a cada 7 dias feito pelo Core','Máscaras automáticas do Core em telefone, CPF e CNPJ dos cadastros','Aviso antes de fechar o cadastro de empresa ou de profissional com alterações não salvas','Recuperar senha agora é uma aba da própria tela de entrada']},
  {v:'6.4',d:'14/10/2026',t:['Preparado para as regras de segurança do Firestore (firestore.rules)','Cadastro: as checagens de e-mail e de dispositivo feitas antes do login não quebram mais o pedido de acesso quando as regras estiverem ativas','Conta sem cadastro aprovado (e-mail e senha ou Google) fica como pendente e não entra direto','Nenhum dado, campo ou input foi removido ou alterado']},
  {v:'6.3',d:'14/10/2026',t:['Entrar com Google: quem não tem cadastro fica como pendente e só entra depois da aprovação do administrador','Links dos Termos de Uso e da Política de Privacidade no login, no cadastro e no onboarding','Nome do Google já vem preenchido no onboarding','Nenhum dado, campo ou input foi removido ou alterado']},
  {v:'6.2',d:'14/10/2026',t:['Manual com capturas de tela (dados de exemplo), na tela e no PDF','Lista de Recibos Emitidos corrigida no celular: botões e valores não saem mais da tela','Revogar acesso, excluir convite e remover duplicatas passam a exigir digitar APAGAR','Nenhum dado, campo ou input foi removido ou alterado']},
@@ -3837,8 +4095,43 @@ function iniciaisUsuario(){var n=nomeUsuario()||(fbUser&&(fbUser.displayName||fb
 function toggleAvatarMenu(ev){if(ev)ev.stopPropagation();var m=$i('avMenu');if(!m)return;var on=m.classList.toggle('on');if(on){$i('avIni').textContent=iniciaisUsuario();$i('avNome').textContent=(nomeUsuario()?nomeUsuario()+' · ':'')+((fbUser&&fbUser.email)||'')}}
 document.addEventListener('click',function(){var m=$i('avMenu');if(m)m.classList.remove('on')});
 function tabAtiva(n){document.querySelectorAll('.tabb button[data-aba]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-aba')===n)})}
+// ── Padrão Fênix Core: selo, contador de acessos, máscaras e Compartilhar ──
+if(window.fenixCoreReady) window.fenixCoreReady.then(function(FC){
+  try{ pintarSelos(); }catch(e){}
+  try{
+    var info=FC.sobre.registrarAcesso(NOME_APP_CORE,'v'+APP_VERSION);
+    if(info){
+      if($i('sobAcc')) $i('sobAcc').textContent=info.acessos;
+      if($i('sobPrim')) $i('sobPrim').textContent=info.primeiroAcessoTexto||'—';
+      if($i('sobUlt')) $i('sobUlt').textContent=info.ultimaAtualizacaoTexto||'—';
+    }
+  }catch(e){ console.warn('FenixCore.sobre:',e); }
+  try{ var box=$i('sobSelo'); if(box){ box.innerHTML=''; FC.versoes.montarSelo(box,APP_VERSION); } }catch(e){ console.warn('FenixCore.versoes:',e); }
+  try{ FC.mascaras.auto(); }catch(e){ console.warn('FenixCore.mascaras:',e); }
+});
+function iniciarCompartilhar(){
+  if(!window.fenixCoreReady) return;
+  window.fenixCoreReady.then(function(FC){
+    try{
+      var c=$i('sobCompartilhar');
+      if(c&&!c.firstChild) FC.compartilhar.iniciar({container:c,nomeApp:'Recibos Pro',email:(fbUser&&fbUser.email)||''});
+    }catch(e){ console.warn('FenixCore.compartilhar:',e); }
+  });
+}
+function seloApp(){
+  try{ return (window.FenixCore&&FenixCore.versoes)?FenixCore.versoes.selo(APP_VERSION):'v'+APP_VERSION; }catch(e){ return 'v'+APP_VERSION; }
+}
+function pintarSelos(){
+  var s=seloApp();
+  document.querySelectorAll('[data-fx-selo]').forEach(function(e){ e.textContent=e.getAttribute('data-fx-selo')+s; });
+}
 function lembreteBackup(){
   try{
+    // Padrão do Core: alerta a cada 7 dias sem backup (só quando já existem dados)
+    if(window.FenixCore&&FenixCore.backup&&(DB.R.g().length+DB.C.g().length+DB.E.g().length)>0){
+      FenixCore.backup.verificarLembrete(NOME_APP_CORE,{aoFazerBackup:function(){ expTudo(); }}).catch(function(){});
+      return;
+    }
     var t=parseInt(localStorage.getItem('fx_ultimo_backup')||'0',10);
     var tem=(DB.R.g().length+DB.C.g().length+DB.E.g().length)>0;
     if(!tem) return;
@@ -4166,14 +4459,14 @@ function htmlR(r){
   </div>
   ${r.comAssin||r.comCarimbo||r.comProf?`<div class="assinado-tag">✅ ${esc([r.comAssin?'Assinatura empresa':'',r.comCarimbo?'Carimbo empresa':'',r.comProf?'Carimbo/assinatura profissional':''].filter(Boolean).join(' · '))} — ID: ${r.id}</div>`:''}
   ${r.obs?`<div class="robs">📝 ${esc(r.obs)}</div>`:''}
-  <div class="rfoot"><span style="font-size:8px;color:#888">${esc(r.dataFmt)} · ID: ${r.id}</span><span style="font-size:8px;color:#888">© ${new Date().getFullYear()} Cristiano Fênix | Fênix Soluções</span><span style="font-size:8px;color:#888">💬 (79) 9 9968-0880 · 📷 @fenixsolucoestecnologicas ·  v6.4</span></div>
+  <div class="rfoot"><span style="font-size:8px;color:#888">${esc(r.dataFmt)} · ID: ${r.id}</span><span style="font-size:8px;color:#888">© ${new Date().getFullYear()} Cristiano Fênix | Fênix Soluções</span><span style="font-size:8px;color:#888">💬 (79) 9 9968-0880 · 📷 @fenixsolucoestecnologicas · ${seloApp()}</span></div>
 </div>`;
 }
 
 async function salvarR(){
   if(!rAtual){notif('Gere um recibo','err');return}
   const rs=DB.R.g(),i=rs.findIndex(r=>r.numero===rAtual.numero&&r.empresa?.id===rAtual.empresa?.id);
-  if(i>=0){if(!confirm(`Recibo ${rAtual.numero} já existe. Sobrescrever?`)) return;rs[i]=rAtual;}
+  if(i>=0){if(!await confirmarSimples('Recibo já existe','Recibo '+rAtual.numero+' já existe. Sobrescrever?','Sobrescrever')) return;rs[i]=rAtual;}
   else rs.unshift(rAtual);
   localStorage.setItem('recibos',JSON.stringify(rs));
   await fsWrite('recibos',rAtual.id,rAtual);updStats();
@@ -4449,7 +4742,7 @@ body{font-family:Arial,Helvetica,sans-serif;background:#fff;color:#1a1a2e;paddin
 </div>
 ${r.comAssin||r.comCarimbo||r.comProf?`<div class="assin-tag">✅ ${esc([r.comAssin?'Assinatura empresa':'',r.comCarimbo?'Carimbo empresa':'',r.comProf?'Carimbo/assinatura profissional':''].filter(Boolean).join(' · '))} — ID: ${r.id}</div>`:''}
 ${r.obs?`<div class="obs">📝 ${esc(r.obs)}</div>`:''}
-<div style='margin-top:10px;padding-top:7px;border-top:1px solid #dde3f0;display:flex;justify-content:space-between;font-size:8px;color:#888;flex-wrap:wrap;gap:2px'><span>${esc(r.dataFmt)} · ID: ${r.id}</span><span>© ${new Date().getFullYear()} Cristiano Fênix | Fênix Soluções Tecnológicas</span><span>💬 (79) 9 9968-0880 · 📷 @fenixsolucoestecnologicas ·  v6.4</span></div>
+<div style='margin-top:10px;padding-top:7px;border-top:1px solid #dde3f0;display:flex;justify-content:space-between;font-size:8px;color:#888;flex-wrap:wrap;gap:2px'><span>${esc(r.dataFmt)} · ID: ${r.id}</span><span>© ${new Date().getFullYear()} Cristiano Fênix | Fênix Soluções Tecnológicas</span><span>💬 (79) 9 9968-0880 · 📷 @fenixsolucoestecnologicas · ${seloApp()}</span></div>
 <button class="btn-p" onclick="window.print()">🖨️ Imprimir / Salvar como PDF</button>
 <script>window.addEventListener('load',function(){try{new QRCode(document.getElementById('qrdiv'),{text:${JSON.stringify(qrText)},width:82,height:82,colorDark:'#040798',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});setTimeout(function(){var p=document.createElement('p');p.style.cssText='font-size:7.5px;color:#aaa;margin-top:2px;text-align:center;line-height:1.4';p.textContent='Verificar autenticidade';document.getElementById('qrdiv').appendChild(p);},300);}catch(e){}});<\/script></body></html>`;
 }
@@ -4563,7 +4856,7 @@ function reimR(i){
 }
 
 async function delR(i){
-  if(!confirmApagar('Excluir este recibo?')) return;
+  if(!await confirmApagar('Excluir este recibo?')) return;
   const rs=DB.R.g(),r=rs[i];rs.splice(i,1);
   localStorage.setItem('recibos',JSON.stringify(rs));
   if(r?.id) await fsDel('recibos',r.id);
@@ -4718,7 +5011,7 @@ td{padding:7px 8px;border-bottom:1px solid #dde3f0}.total{background:#eef0ff;fon
 <table><thead><tr><th>Número</th><th>Data</th><th>Cliente</th><th>Pagamento</th><th>Status</th><th style="text-align:right">Valor</th></tr></thead>
 <tbody>${rs.map(r=>`<tr><td style="font-family:monospace">${esc(r.numero)}</td><td>${esc(r.dataBruta||'—')}</td><td>${esc(r.cliente?.nome||'—')}</td><td>${esc(r.pagto||'—')}</td><td>${stMap[r.status||'pago']}</td><td style="text-align:right;font-weight:600">R$ ${fmtBRL(Number(r.valor))}</td></tr>`).join('')}</tbody></table>
 <div class="total">Total (excl. cancelados): R$ ${fmtBRL(total)} — ${rs.filter(r=>r.status!=='cancelado').length} recibo(s)</div>
-<p class="foot">© ${new Date().getFullYear()} Cristiano Fênix | Fênix Soluções Tecnológicas · 💬 (79) 9 9968-0880 · 📷 @fenixsolucoestecnologicas ·  v6.4</p>
+<p class="foot">© ${new Date().getFullYear()} Cristiano Fênix | Fênix Soluções Tecnológicas · 💬 (79) 9 9968-0880 · 📷 @fenixsolucoestecnologicas · ${seloApp()}</p>
 <button class="btn-p" onclick="window.print()">🖨️ Imprimir / Salvar como PDF</button>
 </body></html>`;
   const blob=new Blob([html],{type:'text/html;charset=utf-8'});
@@ -4747,12 +5040,12 @@ function renderCli(){
     </div>`;
   }).join('');
 }
-function delCli(doc){if(!confirmApagar('Remover?')) return;DB.C.del(doc);renderCli();notif('Removido')}
+async function delCli(doc){if(!await confirmApagar('Remover?')) return;DB.C.del(doc);renderCli();notif('Removido')}
 
 // ══ JSON IMPORT/EXPORT ════════════════════════════════
 function dl(c,n){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'application/json'}));a.download=n;a.click();URL.revokeObjectURL(a.href)}
-function expTudo(){try{localStorage.setItem('fx_ultimo_backup',String(Date.now()))}catch(e){}dl(JSON.stringify({v:'6.4',em:new Date().toISOString(),empresas:DB.E.g(),recibos:DB.R.g(),clientes:DB.C.g(),profissionais:DB.P.g()},null,2),'recibos_backup_'+new Date().toISOString().slice(0,10)+'.json');notif('Backup exportado!')}
-function expSoR(){dl(JSON.stringify({v:'6.4',em:new Date().toISOString(),recibos:DB.R.g()},null,2),'recibos_'+new Date().toISOString().slice(0,10)+'.json');notif('Recibos exportados!')}
+function expTudo(){try{localStorage.setItem('fx_ultimo_backup',String(Date.now()))}catch(e){}try{if(window.FenixCore&&FenixCore.backup)FenixCore.backup.registrar(NOME_APP_CORE)}catch(e){}dl(JSON.stringify({v:APP_VERSION,em:new Date().toISOString(),empresas:DB.E.g(),recibos:DB.R.g(),clientes:DB.C.g(),profissionais:DB.P.g()},null,2),'recibos_backup_'+new Date().toISOString().slice(0,10)+'.json');notif('Backup exportado!')}
+function expSoR(){dl(JSON.stringify({v:APP_VERSION,em:new Date().toISOString(),recibos:DB.R.g()},null,2),'recibos_'+new Date().toISOString().slice(0,10)+'.json');notif('Recibos exportados!')}
 function impJ(inp){
   const f=inp.files[0];if(!f) return;
   const reader=new FileReader();
@@ -4787,7 +5080,7 @@ async function limparDuplicatasEmpresas(){
     }
   }
   if(!remover.length){notif('Nenhuma duplicata encontrada ✅');return;}
-  const ok=confirmApagar(`${remover.length} duplicata(s) encontrada(s):\n${mesclados.join('\n')}\n\nDados úteis já foram mesclados.\nConfirmar remoção?`);
+  const ok=await confirmApagar(`${remover.length} duplicata(s) encontrada(s):\n${mesclados.join('\n')}\n\nDados úteis já foram mesclados.\nConfirmar remoção?`);
   if(!ok)return;
   const rs=DB.R.g();let ra=0;
   for(const r of rs){
