@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Recibos Pro v6.5 | Fênix Soluções</title>
+<title>Recibos Pro v6.6 | Fênix Soluções</title>
 
 <!-- ══ PWA — MANIFEST INLINE ══ -->
 <link rel="manifest" id="pwa-manifest">
@@ -56,7 +56,7 @@
   // A versão vai na query string, então o navegador registra uma
   // "nova" SW automaticamente a cada bump de versão do app.
   if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('./sw.js?v=6.5', {scope: './'})
+    navigator.serviceWorker.register('./sw.js?v=6.6', {scope: './'})
       .then(() => console.log('✅ PWA Service Worker registrado'))
       .catch(e  => console.warn('SW não registrado (sw.js precisa estar publicado na mesma pasta):', e.message));
   }
@@ -1088,7 +1088,7 @@ textarea{resize:vertical;min-height:68px}
 </div><!-- /auth-card -->
 
 <!-- Rodapé da tela de auth -->
-<footer class="auth-page-foot"><span class="fx-ano">2026</span> <a href="https://wa.me/5579999680880" target="_blank" rel="noopener">&lt;Cristiano Fênix/&gt;</a> | <a href="https://www.instagram.com/fenixsolucoestecnologicas/" target="_blank" rel="noopener">© Fênix Soluções Tecnológicas</a> <span class="fx-v" data-fx-selo="· ">· v6.5</span></footer>
+<footer class="auth-page-foot"><span class="fx-ano">2026</span> <a href="https://wa.me/5579999680880" target="_blank" rel="noopener">&lt;Cristiano Fênix/&gt;</a> | <a href="https://www.instagram.com/fenixsolucoestecnologicas/" target="_blank" rel="noopener">© Fênix Soluções Tecnológicas</a> <span class="fx-v" data-fx-selo="· ">· v6.6</span></footer>
 
 </div><!-- /loginScreen -->
 
@@ -1144,7 +1144,7 @@ textarea{resize:vertical;min-height:68px}
 
 <div class="mw">
   <div class="tbar">
-    <h2 id="ttl">🏢 Empresas</h2><span style="font-size:.6rem;color:var(--gz);font-weight:400;opacity:.7;margin-left:6px" data-fx-selo=" "> v6.5</span>
+    <h2 id="ttl">🏢 Empresas</h2><span style="font-size:.6rem;color:var(--gz);font-weight:400;opacity:.7;margin-left:6px" data-fx-selo=" "> v6.6</span>
     <div class="etag" id="etag">⚠️ Sem empresa</div>
     <div class="conn-badge conn-online" id="connBadge">
       <span class="conn-dot"></span>
@@ -1391,7 +1391,7 @@ textarea{resize:vertical;min-height:68px}
         <p style="font-size:.85rem">Versão <strong id="sobVer"></strong> · Criado em 01/01/2026 · Última modificação: <strong id="sobMod"></strong></p>
         <p style="font-size:.8rem;color:var(--gz);margin-top:6px">Fênix Soluções Tecnológicas · Aracaju/SE</p>
         <p style="font-size:.8rem;margin-top:8px">Neste aparelho: primeiro acesso <strong id="sobPrim">—</strong> · última atualização <strong id="sobUlt">—</strong> · acessos <strong id="sobAcc">—</strong></p>
-        <div id="sobSelo" style="margin-top:8px"><span style="font-size:.8rem;font-weight:700" data-fx-selo="">v6.5</span></div>
+        <div id="sobSelo" style="margin-top:8px"><span style="font-size:.8rem;font-weight:700" data-fx-selo="">v6.6</span></div>
         <div id="sobCompartilhar" style="margin-top:10px"></div></div>
       <details class="sob-acc"><summary>📜 Changelog</summary><div class="in" id="sobChg"></div></details>
       <details class="sob-acc"><summary>📖 Manual do usuário</summary><div class="in"><div class="man" id="sobMan"></div>
@@ -1587,7 +1587,7 @@ textarea{resize:vertical;min-height:68px}
     </div>
 
   </div>
-  <footer class="fx-foot fx-one fx-main"><span class="fx-ano">2026</span> <a href="https://wa.me/5579999680880" target="_blank" rel="noopener">&lt;Cristiano Fênix/&gt;</a> | <a href="https://www.instagram.com/fenixsolucoestecnologicas/" target="_blank" rel="noopener">© Fênix Soluções Tecnológicas</a> <span class="fx-v" data-fx-selo="· ">· v6.5</span></footer>
+  <footer class="fx-foot fx-one fx-main"><span class="fx-ano">2026</span> <a href="https://wa.me/5579999680880" target="_blank" rel="noopener">&lt;Cristiano Fênix/&gt;</a> | <a href="https://www.instagram.com/fenixsolucoestecnologicas/" target="_blank" rel="noopener">© Fênix Soluções Tecnológicas</a> <span class="fx-v" data-fx-selo="· ">· v6.6</span></footer>
 </div>
 </div><!-- /app -->
 
@@ -1830,7 +1830,7 @@ try{
   fbAuth=firebase.auth();
   fbDB=firebase.firestore();
   fbDB.enablePersistence({synchronizeTabs:true}).catch(e=>console.warn('Persist:',e));
-}catch(e){console.error('Firebase init:',e)}
+}catch(e){window._fbInitErro=e;console.error('Firebase init:',e)}
 
 // Inicializa EmailJS (necessário antes de qualquer envio)
 try{
@@ -2478,6 +2478,7 @@ function voltarFormReg(){
 
 // ── LOGIN ─────────────────────────────────────────────
 async function doLogin(){
+  if(!fbAuth){ showLE(fbIndisponivelMsg()); return; }
   const e=$i('lEmail').value.trim(),s=$i('lSenha').value;
   if(!e||!s){showLE('Preencha e-mail e senha.');return}
   $i('loginBtn').disabled=true;$i('loginBtn').textContent='Verificando...';
@@ -2545,7 +2546,13 @@ function abrirEsqueciSenha(){
   setTimeout(function(){ var f=$i('forgotEmail'); if(f) f.focus(); },100);
 }
 function fecharEsqueciSenha(){ authSwitchTab('login'); }
+function fbIndisponivelMsg(){
+  var causa=window._fbInitErro?(window._fbInitErro.code||window._fbInitErro.message||''):'';
+  var extra=(location.protocol==='file:')?' Abra o app pelo endereço publicado (https), não pelo arquivo no computador.':' Verifique a internet e tente de novo.';
+  return 'Serviço de login indisponível'+(causa?' ('+causa+')':'')+'.'+extra;
+}
 async function doResetSenha(){
+  if(!fbAuth){ authShowAlert('forgotAlert',fbIndisponivelMsg(),'error'); return; }
   var email=($i('forgotEmail')?$i('forgotEmail').value:'').trim();
   if(!email){ authShowAlert('forgotAlert','Informe seu e-mail.','error'); return; }
   authSetLoading('forgotBtn',true); authHideAlert('forgotAlert');
@@ -3030,7 +3037,7 @@ async function limparExpirados(){
 // ══ DARK MODE ═════════════════════════════════════════
 
 // ══════════════════════════════════════════════════════
-// CONFIGURAÇÃO DE PLANOS — v6.5
+// CONFIGURAÇÃO DE PLANOS — v6.6
 // ══════════════════════════════════════════════════════
 const PLANOS_CONFIG = [
   {id:'trial',    nome:'Trial Gratuito', dias:7,    creditos:null, icone:'🎁', destaque:false},
@@ -3963,7 +3970,7 @@ function dataFmt(ds,emp){
 function anonCPF(r){const d=r.replace(/\D/g,'').padStart(11,'0');return`***.${d.slice(3,6)}.${d.slice(6,9)}-**`}
 
 // ── v5.3: helpers de exibição (NÃO alteram dados gravados) ──
-var APP_VERSION='6.5';
+var APP_VERSION='6.6';
 var NOME_APP_CORE='fenix-recibos-profissionais';
 function fmtBRL(v){var n=Number(v);if(!isFinite(n))n=0;return n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function fmtDoc(v){var d=String(v||'').replace(/\D/g,'');if(d.length===14)return fmtCNPJ(d);if(d.length===11)return fmtCPF(d);return v||''}
@@ -4014,6 +4021,7 @@ document.addEventListener('DOMContentLoaded',function(){document.querySelectorAl
 
 // ── v5.3: Sobre / Changelog / Manual ──
 var CHANGELOG=[
+ {v:'6.6',d:'30/12/2026',t:['Se o serviço de login não iniciar (sem internet ou app aberto direto do computador), o app mostra o motivo na tela em vez de um erro técnico, no Entrar e no Recuperar senha']},
  {v:'6.5',d:'30/12/2026',t:['Tela de entrada no layout oficial do Livro das Regras (abas Entrar, Solicitar acesso e Recuperar senha), mantendo o Entrar com Google, o código de convite e os links de Termos e Política','Confirmação digitada em janela própria (sem a caixa do navegador) para excluir empresa, recibo, profissional, cliente e convite e para revogar acesso; perguntas comuns (sair, rejeitar, sobrescrever) também em janela própria','Fênix Core pelo carregador oficial; selo "v6.5 | c ..." lido do Core no cabeçalho, nos rodapés, na tela Sobre e nos PDFs','Sobre: acessos, primeiro acesso e última atualização neste aparelho, e botão Compartilhar','Lembrete de backup a cada 7 dias feito pelo Core','Máscaras automáticas do Core em telefone, CPF e CNPJ dos cadastros','Aviso antes de fechar o cadastro de empresa ou de profissional com alterações não salvas','Recuperar senha agora é uma aba da própria tela de entrada']},
  {v:'6.4',d:'14/10/2026',t:['Preparado para as regras de segurança do Firestore (firestore.rules)','Cadastro: as checagens de e-mail e de dispositivo feitas antes do login não quebram mais o pedido de acesso quando as regras estiverem ativas','Conta sem cadastro aprovado (e-mail e senha ou Google) fica como pendente e não entra direto','Nenhum dado, campo ou input foi removido ou alterado']},
  {v:'6.3',d:'14/10/2026',t:['Entrar com Google: quem não tem cadastro fica como pendente e só entra depois da aprovação do administrador','Links dos Termos de Uso e da Política de Privacidade no login, no cadastro e no onboarding','Nome do Google já vem preenchido no onboarding','Nenhum dado, campo ou input foi removido ou alterado']},
